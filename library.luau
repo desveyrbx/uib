@@ -20,13 +20,18 @@ local Client = Players.LocalPlayer
 local Camera = Workspace:FindFirstChildWhichIsA("Camera")
 local Viewport = Camera.ViewportSize
 --
-do -- Folders
-    if not isfolder("gamesense") then
-        makefolder("gamesense")
-    end
-    --
-    if not isfolder("gamesense/Configs") then
-        makefolder("gamesense/Configs")
+do -- Folders (catware only)
+    local roots = {
+        "catware",
+        "catware/cfgs",
+        "catware/assets",
+        "catware/cache",
+        "catware/logs",
+    }
+    for _, path in ipairs(roots) do
+        if isfolder and not isfolder(path) then
+            pcall(makefolder, path)
+        end
     end
 end
 --
@@ -44,10 +49,10 @@ do -- Library
         UID = "1",
         UnsafeMode = false,
         InitTime = os.clock(),
-        Folder = "gamesense",
-        ConfigFolder = "gamesense/Configs",
+        Folder = "catware",
+        ConfigFolder = "catware/cfgs",
         UI = {
-            Name = "gamesense",
+            Name = "catware",
             CloseBind = Enum.KeyCode.Insert,
             SectionResizeIncrements = 1,
             WatermarkRefreshRate = 1,
@@ -316,8 +321,8 @@ do -- Library
     end
     --
     function Library:UpdateConfigList(List, Type)
-        for _, File in listfiles("gamesense/Configs") do
-            local FileName = File:gsub("\\", "/"):gsub("gamesense/Configs/", ""):gsub(".cfg", "")
+        for _, File in listfiles("catware/cfgs") do
+            local FileName = File:gsub("\\", "/"):gsub("catware/cfgs/", ""):gsub(".cfg", "")
             --
             if Type == "Remove" then
                 List:RemoveValue(FileName)
@@ -4842,7 +4847,7 @@ do -- Library
     --
     function Library:Window(Options)
         Options = Library:Validate({
-            Name = "gamesense",
+            Name = "catware",
             Size = UDim2.new(0, 700, 0, 612),
             MinResize = UDim2.new(0, 500, 0, 400),
             MaxResize = UDim2.new(0, 10000, 0, 10000),
@@ -6928,7 +6933,7 @@ do -- Library
                 FontFace = Font.new("rbxasset://fonts/families/SourceSansPro.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal),
                 TextColor3 = Color3.fromRGB(208, 208, 208),
                 BorderColor3 = Color3.fromRGB(0, 0, 0),
-                Text = "gamesense",
+                Text = "catware",
                 Name = "Text",
                 Size = UDim2.new(1, 0, 1, 0),
                 BackgroundTransparency = 1,
@@ -6970,13 +6975,7 @@ do -- Library
             --
             local R, G, B = Library.Theme.Default.Accent.R * 255, Library.Theme.Default.Accent.G * 255, Library.Theme.Default.Accent.B * 255
             --
-            Library:UpdateWatermark(("game<font color='rgb(%d, %d, %d)'>sense</font>  <font color='rgb(%d, %d, %d)'>%s</font> <font size='10'>FPS</font>  %s"):format(R, G, B, R, G, B, "60", os.date("%X")))
-            --
-            Library:Notify({
-                Message = ("You are using <font color='rgb(%d, %d, %d)'>gamesense</font>. Join <font color='rgb(%d, %d, %d)'>@</font> discord.gg/3E82u6ecyW"):format(R, G, B, R, G, B),
-                Position = "Top Left",
-                Delay = 15
-            })
+            Library:UpdateWatermark(("cat<font color='rgb(%d, %d, %d)'>ware</font>  <font color='rgb(%d, %d, %d)'>%s</font> <font size='10'>FPS</font>  %s"):format(R, G, B, R, G, B, "60", os.date("%X")))
             --
             do -- Connections
                 Library:Connection(RunService.PostSimulation, function()
@@ -6987,7 +6986,7 @@ do -- Library
                         Watermark.Tick = tick()
                         --
                         if (tick() - Watermark.RefreshTick) > Library.UI.WatermarkRefreshRate then
-                            Library:UpdateWatermark(("game<font color='rgb(%d, %d, %d)'>sense</font>  <font color='rgb(%d, %d, %d)'>%s</font> <font size='10'>FPS</font>  %s"):format(R, G, B, R, G, B, FPS, os.date("%X")))
+                            Library:UpdateWatermark(("cat<font color='rgb(%d, %d, %d)'>ware</font>  <font color='rgb(%d, %d, %d)'>%s</font> <font size='10'>FPS</font>  %s"):format(R, G, B, R, G, B, FPS, os.date("%X")))
                             --
                             Watermark.RefreshTick = tick()
                         end
