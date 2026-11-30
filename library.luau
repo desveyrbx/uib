@@ -56,6 +56,8 @@ do -- Library
             CloseBind = Enum.KeyCode.Insert,
             SectionResizeIncrements = 1,
             WatermarkRefreshRate = 1,
+            WatermarkFormat = "cat<font color=\'{accent}\'>ware</font>  <font color=\'{accent}\'>{fps}</font> <font size=\'10\'>FPS</font>  {time}",
+            WatermarkGradient = false,
             MainUI = nil,
             Initialized = false,
             Faded = false,
@@ -6975,7 +6977,42 @@ do -- Library
             --
             local R, G, B = Library.Theme.Default.Accent.R * 255, Library.Theme.Default.Accent.G * 255, Library.Theme.Default.Accent.B * 255
             --
-            Library:UpdateWatermark(("cat<font color='rgb(%d, %d, %d)'>ware</font>  <font color='rgb(%d, %d, %d)'>%s</font> <font size='10'>FPS</font>  %s"):format(R, G, B, R, G, B, "60", os.date("%X")))
+            local TextGradient = Library:CreateObject("UIGradient", {
+                Color = ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, Library.Theme.Default.Accent),
+                    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+                    ColorSequenceKeypoint.new(1, Library.Theme.Default.Accent),
+                }),
+                Enabled = false,
+                Parent = WatermarkText
+            }, true)
+
+            local function FormatWatermark(fps, ms)
+                local accent = Library.Theme.Default.Accent
+                local R, G, B = math.floor(accent.R * 255), math.floor(accent.G * 255), math.floor(accent.B * 255)
+                local accentStr = ("rgb(%d, %d, %d)"):format(R, G, B)
+                local fmt = Library.UI.WatermarkFormat or "catware | {fps} fps | {ms} ms | {time}"
+                local text = fmt
+                text = text:gsub("{fps}", tostring(fps or 0))
+                text = text:gsub("{ms}", tostring(ms or 0))
+                text = text:gsub("{time}", os.date("%X"))
+                text = text:gsub("{ping}", tostring(ms or 0))
+                text = text:gsub("{accent}", accentStr)
+                return text
+            end
+
+            function Library:SetWatermarkFormat(Format)
+                Library.UI.WatermarkFormat = tostring(Format or "")
+            end
+
+            function Library:SetWatermarkGradient(State)
+                Library.UI.WatermarkGradient = State and true or false
+                if TextGradient then
+                    TextGradient.Enabled = Library.UI.WatermarkGradient
+                end
+            end
+
+            Library:UpdateWatermark(FormatWatermark(60, 0))
             --
             do -- Connections
                 Library:Connection(RunService.PostSimulation, function()
@@ -6986,7 +7023,25 @@ do -- Library
                         Watermark.Tick = tick()
                         --
                         if (tick() - Watermark.RefreshTick) > Library.UI.WatermarkRefreshRate then
-                            Library:UpdateWatermark(("cat<font color='rgb(%d, %d, %d)'>ware</font>  <font color='rgb(%d, %d, %d)'>%s</font> <font size='10'>FPS</font>  %s"):format(R, G, B, R, G, B, FPS, os.date("%X")))
+                            local ms = 0
+                            pcall(function()
+                                local item = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]
+                                if item then ms = math.floor(item:GetValue()) end
+                            end)
+                            if TextGradient and Library.UI.WatermarkGradient then
+                                TextGradient.Enabled = true
+                                local a = Library.Theme.Default.Accent
+                                local t = (tick() % 2) / 2
+                                TextGradient.Offset = Vector2.new(t * 2 - 1, 0)
+                                TextGradient.Color = ColorSequence.new({
+                                    ColorSequenceKeypoint.new(0, a),
+                                    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+                                    ColorSequenceKeypoint.new(1, a),
+                                })
+                            elseif TextGradient then
+                                TextGradient.Enabled = false
+                            end
+                            Library:UpdateWatermark(FormatWatermark(FPS, ms))
                             --
                             Watermark.RefreshTick = tick()
                         end
