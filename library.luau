@@ -6882,6 +6882,167 @@ do -- Library
                 return Button
             end
             --
+            -- Image grid catalog (Linoria-style image cards, no Viewport / Plugin capability)
+            function Sections:ImageGrid(Options)
+                Options = Library:Validate({
+                    Items = {}, -- { { Name = "Karambit", Icon = "rbxassetid://..." }, ... }
+                    Columns = 3,
+                    CellWidth = 96,
+                    CellHeight = 110,
+                    Padding = 6,
+                    Height = 280,
+                    Flag = Library:NewFlag(),
+                    Callback = function() end, -- Callback(name, item)
+                    RightClick = function() end, -- optional
+                }, Options or {})
+
+                local Grid = {
+                    Items = {},
+                    Selected = nil,
+                }
+                Library.Flags[Options.Flag] = Grid
+
+                local Holder = Library:CreateObject("Frame", {
+                    Name = "ImageGridHolder",
+                    BackgroundTransparency = 1,
+                    Size = UDim2.new(1, -4, 0, Options.Height),
+                    BorderSizePixel = 0,
+                    Parent = self.Elements.ContentHolder,
+                })
+
+                local Scroll = Library:CreateObject("ScrollingFrame", {
+                    Name = "ImageGridScroll",
+                    BackgroundTransparency = 1,
+                    BorderSizePixel = 0,
+                    Size = UDim2.new(1, 0, 1, 0),
+                    CanvasSize = UDim2.new(0, 0, 0, 0),
+                    ScrollBarThickness = 3,
+                    ScrollBarImageColor3 = Library.Theme.Default.Accent,
+                    AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                    Parent = Holder,
+                })
+
+                local Layout = Library:CreateObject("UIGridLayout", {
+                    CellSize = UDim2.fromOffset(Options.CellWidth, Options.CellHeight),
+                    CellPadding = UDim2.fromOffset(Options.Padding, Options.Padding),
+                    SortOrder = Enum.SortOrder.LayoutOrder,
+                    Parent = Scroll,
+                })
+
+                local function clear()
+                    for _, child in ipairs(Scroll:GetChildren()) do
+                        if not child:IsA("UIGridLayout") then
+                            child:Destroy()
+                        end
+                    end
+                    Grid.Items = {}
+                end
+
+                function Grid:SetItems(Items)
+                    clear()
+                    Options.Items = Items or Options.Items or {}
+                    for index, entry in ipairs(Options.Items) do
+                        local name = entry.Name or entry[1] or ("Item " .. index)
+                        local icon = entry.Icon or entry[2] or ""
+                        local selected = (Grid.Selected == name)
+
+                        local Card = Library:CreateObject("TextButton", {
+                            Name = name,
+                            Text = "",
+                            AutoButtonColor = false,
+                            Size = UDim2.fromOffset(Options.CellWidth, Options.CellHeight),
+                            BackgroundColor3 = Color3.fromRGB(22, 22, 22),
+                            BorderSizePixel = 0,
+                            LayoutOrder = index,
+                            Parent = Scroll,
+                        })
+
+                        local Stroke = Library:CreateObject("UIStroke", {
+                            Color = selected and Library.Theme.Default.Accent or Color3.fromRGB(40, 40, 40),
+                            Thickness = 1,
+                            Parent = Card,
+                        })
+
+                        local Top = Library:CreateObject("Frame", {
+                            Size = UDim2.new(1, 0, 0, 2),
+                            BorderSizePixel = 0,
+                            BackgroundColor3 = selected and Library.Theme.Default.Accent or Color3.fromRGB(45, 45, 45),
+                            Parent = Card,
+                        })
+
+                        if icon ~= "" then
+                            Library:CreateObject("ImageLabel", {
+                                Name = "Icon",
+                                BackgroundTransparency = 1,
+                                BorderSizePixel = 0,
+                                Image = icon,
+                                ScaleType = Enum.ScaleType.Fit,
+                                Size = UDim2.new(1, -12, 1, -28),
+                                Position = UDim2.new(0, 6, 0, 6),
+                                Parent = Card,
+                            })
+                        else
+                            Library:CreateObject("TextLabel", {
+                                BackgroundTransparency = 1,
+                                Size = UDim2.new(1, -8, 1, -28),
+                                Position = UDim2.new(0, 4, 0, 4),
+                                Text = string.sub(name, 1, 1),
+                                TextColor3 = Color3.fromRGB(160, 160, 160),
+                                TextSize = 28,
+                                FontFace = Library.UI.NewFont,
+                                Parent = Card,
+                            })
+                        end
+
+                        Library:CreateObject("TextLabel", {
+                            BackgroundTransparency = 1,
+                            Size = UDim2.new(1, -8, 0, 18),
+                            Position = UDim2.new(0, 4, 1, -20),
+                            Text = name,
+                            TextColor3 = Color3.fromRGB(200, 200, 200),
+                            TextSize = 12,
+                            TextXAlignment = Enum.TextXAlignment.Left,
+                            TextTruncate = Enum.TextTruncate.AtEnd,
+                            FontFace = Library.UI.NewFont,
+                            Parent = Card,
+                        })
+
+                        Library:Connection(Card.MouseEnter, function()
+                            if Grid.Selected ~= name then
+                                Stroke.Color = Color3.fromRGB(70, 70, 70)
+                            end
+                        end)
+                        Library:Connection(Card.MouseLeave, function()
+                            Stroke.Color = (Grid.Selected == name) and Library.Theme.Default.Accent or Color3.fromRGB(40, 40, 40)
+                        end)
+                        Library:Connection(Card.MouseButton1Click, function()
+                            Grid.Selected = name
+                            Grid:SetItems(Options.Items)
+                            Options.Callback(name, entry)
+                        end)
+                        Library:Connection(Card.MouseButton2Click, function()
+                            if Options.RightClick then
+                                Options.RightClick(name, entry)
+                            end
+                        end)
+
+                        Grid.Items[name] = Card
+                    end
+                end
+
+                function Grid:Get()
+                    return Grid.Selected
+                end
+
+                function Grid:Set(name)
+                    Grid.Selected = name
+                    Grid:SetItems(Options.Items)
+                end
+
+                Grid:SetItems(Options.Items)
+                return Grid
+            end
+            --
             return Tab
         end
         --
