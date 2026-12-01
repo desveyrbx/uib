@@ -5386,11 +5386,22 @@ do -- Library
                     Name = "Preview Section",
                     Side = "Left",
                     Fill = false,
-                    Size = UDim2.new(1, 0, 0, 40),
+                    Size = nil, -- nil/auto = grow to fit content; number = fixed height (internal scroll)
+                    MaxHeight = nil,
                     ParentOptions = {},
                     Icon = nil,
                     Parent = nil,
                 }, Options or {})
+                --
+                local FixedHeight = nil
+                if typeof(Options.Size) == "number" then
+                    FixedHeight = Options.Size
+                elseif typeof(Options.Size) == "UDim2" then
+                    if Options.Size.Y.Offset > 0 then
+                        FixedHeight = Options.Size.Y.Offset
+                    end
+                end
+                local MaxHeight = typeof(Options.MaxHeight) == "number" and Options.MaxHeight or nil
                 --
                 local Section = {
                     Elements = {},
@@ -5407,11 +5418,12 @@ do -- Library
                 --
                 local Parent = Options.Side == "Left" and Left or Right
                 --
+                local useAuto = (not Options.Fill) and (FixedHeight == nil)
                 local SectionOutline = Library:CreateObject("Frame", {
                     Name = "SectionOutline",
                     BorderColor3 = Color3.fromRGB(0, 0, 0),
-                    Size = UDim2.new(1, 0, 0, Options.Size),
-                    AutomaticSize = Options.Fill and Enum.AutomaticSize.None or Enum.AutomaticSize.Y,
+                    Size = FixedHeight and UDim2.new(1, 0, 0, FixedHeight) or UDim2.new(1, 0, 0, 40),
+                    AutomaticSize = useAuto and Enum.AutomaticSize.Y or Enum.AutomaticSize.None,
                     BorderSizePixel = 0,
                     ZIndex = 1,
                     BackgroundColor3 = Color3.fromRGB(12, 12, 12),
@@ -5421,14 +5433,25 @@ do -- Library
                 table.insert(Tab.Sides[Options.Side].Sections, SectionOutline)
                 --
                 task.delay(0.01, function()
+                    if not SectionOutline or not SectionOutline.Parent then return end
                     if Options.Fill == false then
                         Tab.Sides[Options.Side].Sizes += SectionOutline.AbsoluteSize.Y + 19
                     end
                     --
                     if Options.Fill then
+                        SectionOutline.AutomaticSize = Enum.AutomaticSize.None
                         SectionOutline.Size = UDim2.new(1, 0, 1, -(Tab.Sides[Options.Side].Sizes))
+                    elseif FixedHeight then
+                        -- keep fixed height; content scrolls inside SectionScrolling
+                        SectionOutline.AutomaticSize = Enum.AutomaticSize.None
+                        SectionOutline.Size = UDim2.new(1, 0, 0, FixedHeight)
                     else
-                        SectionOutline.Size = UDim2.new(1, 0, 0, Options.Size)
+                        -- CRITICAL: do NOT force Size back to 40 — that collapsed every section
+                        SectionOutline.AutomaticSize = Enum.AutomaticSize.Y
+                        if MaxHeight and SectionOutline.AbsoluteSize.Y > MaxHeight then
+                            SectionOutline.AutomaticSize = Enum.AutomaticSize.None
+                            SectionOutline.Size = UDim2.new(1, 0, 0, MaxHeight)
+                        end
                     end
                 end)
                 --
@@ -5457,6 +5480,7 @@ do -- Library
                     BorderSizePixel = 0,
                     BackgroundColor3 = Color3.fromRGB(40, 40, 40),
                     AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                    ScrollingEnabled = true,
                     Parent = SectionInline
                 })
                 --
@@ -5468,13 +5492,13 @@ do -- Library
                 --
                 local UIPadding_8 = Library:CreateObject("UIPadding", {
                     PaddingTop = UDim.new(0, 19),
-                    PaddingBottom = UDim.new(0, 10),
+                    PaddingBottom = UDim.new(0, 3), -- 3px gap after last control
                     PaddingRight = UDim.new(0, 18),
                     PaddingLeft = UDim.new(0, 18),
                     Parent = SectionScrolling
                 })
                 --
-                local SectionMain = Library:CreateObject("Frame", {
+local SectionMain = Library:CreateObject("Frame", {
                     Size = UDim2.new(1, -2, 1, -2),
                     Name = "SectionMain_1",
                     Position = UDim2.new(0, 1, 0, 1),
