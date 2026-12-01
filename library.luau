@@ -5392,7 +5392,7 @@ do -- Library
                     Name = "Preview Section",
                     Side = "Left",
                     Fill = false,
-                    Size = nil, -- nil/auto = grow to fit content; number = fixed height (internal scroll)
+                    Size = nil, -- nil = grow to content; number = fixed height (scroll inside)
                     MaxHeight = nil,
                     ParentOptions = {},
                     Icon = nil,
@@ -5408,27 +5408,23 @@ do -- Library
                     end
                 end
                 local MaxHeight = typeof(Options.MaxHeight) == "number" and Options.MaxHeight or nil
+                local useAuto = (not Options.Fill) and (FixedHeight == nil)
                 --
                 local Section = {
                     Elements = {},
                     SizeButton = nil,
                     Hovering = false,
                     DragConnection = nil,
-                    Left = {
-                        Order = 1,
-                    },
-                    Right = {
-                        Order = 1,
-                    },
+                    Left = { Order = 1 },
+                    Right = { Order = 1 },
                 }
                 --
                 local Parent = Options.Side == "Left" and Left or Right
                 --
-                local useAuto = (not Options.Fill) and (FixedHeight == nil)
                 local SectionOutline = Library:CreateObject("Frame", {
                     Name = "SectionOutline",
                     BorderColor3 = Color3.fromRGB(0, 0, 0),
-                    Size = FixedHeight and UDim2.new(1, 0, 0, FixedHeight) or UDim2.new(1, 0, 0, 40),
+                    Size = FixedHeight and UDim2.new(1, 0, 0, FixedHeight) or UDim2.new(1, 0, 0, 0),
                     AutomaticSize = useAuto and Enum.AutomaticSize.Y or Enum.AutomaticSize.None,
                     BorderSizePixel = 0,
                     ZIndex = 1,
@@ -5438,34 +5434,12 @@ do -- Library
                 --
                 table.insert(Tab.Sides[Options.Side].Sections, SectionOutline)
                 --
-                task.delay(0.01, function()
-                    if not SectionOutline or not SectionOutline.Parent then return end
-                    if Options.Fill == false then
-                        Tab.Sides[Options.Side].Sizes += SectionOutline.AbsoluteSize.Y + 19
-                    end
-                    --
-                    if Options.Fill then
-                        SectionOutline.AutomaticSize = Enum.AutomaticSize.None
-                        SectionOutline.Size = UDim2.new(1, 0, 1, -(Tab.Sides[Options.Side].Sizes))
-                    elseif FixedHeight then
-                        -- keep fixed height; content scrolls inside SectionScrolling
-                        SectionOutline.AutomaticSize = Enum.AutomaticSize.None
-                        SectionOutline.Size = UDim2.new(1, 0, 0, FixedHeight)
-                    else
-                        -- CRITICAL: do NOT force Size back to 40 — that collapsed every section
-                        SectionOutline.AutomaticSize = Enum.AutomaticSize.Y
-                        if MaxHeight and SectionOutline.AbsoluteSize.Y > MaxHeight then
-                            SectionOutline.AutomaticSize = Enum.AutomaticSize.None
-                            SectionOutline.Size = UDim2.new(1, 0, 0, MaxHeight)
-                        end
-                    end
-                end)
-                --
                 local SectionInline = Library:CreateObject("Frame", {
                     Name = "SectionInline",
                     Position = UDim2.new(0, 1, 0, 1),
                     BorderColor3 = Color3.fromRGB(0, 0, 0),
-                    Size = UDim2.new(1, -2, 1, -2),
+                    Size = useAuto and UDim2.new(1, -2, 0, 0) or UDim2.new(1, -2, 1, -2),
+                    AutomaticSize = useAuto and Enum.AutomaticSize.Y or Enum.AutomaticSize.None,
                     BorderSizePixel = 0,
                     BackgroundColor3 = Color3.fromRGB(40, 40, 40),
                     Parent = SectionOutline
@@ -5477,9 +5451,10 @@ do -- Library
                     Active = true,
                     BorderColor3 = Color3.fromRGB(0, 0, 0),
                     ScrollBarThickness = 5,
-                    Size = UDim2.new(1, -2, 1, -2),
+                    Size = useAuto and UDim2.new(1, -2, 0, 0) or UDim2.new(1, -2, 1, -2),
+                    AutomaticSize = useAuto and Enum.AutomaticSize.Y or Enum.AutomaticSize.None,
                     TopImage = "rbxassetid://158362264",
-                    Position = UDim2.new(0, 1, 0, 1),
+                    Position = useAuto and UDim2.new(0, 1, 0, 0) or UDim2.new(0, 1, 0, 1),
                     CanvasSize = UDim2.new(0, 0, 0, 0),
                     CanvasPosition = Vector2.new(0, 0),
                     BottomImage = "rbxassetid://158362264",
@@ -5498,11 +5473,65 @@ do -- Library
                 --
                 local UIPadding_8 = Library:CreateObject("UIPadding", {
                     PaddingTop = UDim.new(0, 19),
-                    PaddingBottom = UDim.new(0, 3), -- 3px gap after last control
+                    PaddingBottom = UDim.new(0, 3),
                     PaddingRight = UDim.new(0, 18),
                     PaddingLeft = UDim.new(0, 18),
                     Parent = SectionScrolling
                 })
+                --
+                -- Keep outline height in sync with content (and apply MaxHeight / Fill)
+                local function refreshSectionHeight()
+                    if not SectionOutline.Parent then return end
+                    if Options.Fill then
+                        SectionOutline.AutomaticSize = Enum.AutomaticSize.None
+                        SectionOutline.Size = UDim2.new(1, 0, 1, -(Tab.Sides[Options.Side].Sizes))
+                        return
+                    end
+                    if FixedHeight then
+                        SectionOutline.AutomaticSize = Enum.AutomaticSize.None
+                        SectionOutline.Size = UDim2.new(1, 0, 0, FixedHeight)
+                        SectionInline.AutomaticSize = Enum.AutomaticSize.None
+                        SectionInline.Size = UDim2.new(1, -2, 1, -2)
+                        SectionScrolling.AutomaticSize = Enum.AutomaticSize.None
+                        SectionScrolling.Size = UDim2.new(1, -2, 1, -2)
+                        return
+                    end
+                    -- auto: height from list layout content
+                    local contentY = UIListLayout_3.AbsoluteContentSize.Y
+                        + UIPadding_8.PaddingTop.Offset
+                        + UIPadding_8.PaddingBottom.Offset
+                        + 4 -- outline borders
+                    if contentY < 40 then contentY = 40 end
+                    if MaxHeight and contentY > MaxHeight then
+                        SectionOutline.AutomaticSize = Enum.AutomaticSize.None
+                        SectionOutline.Size = UDim2.new(1, 0, 0, MaxHeight)
+                        SectionInline.AutomaticSize = Enum.AutomaticSize.None
+                        SectionInline.Size = UDim2.new(1, -2, 1, -2)
+                        SectionScrolling.AutomaticSize = Enum.AutomaticSize.None
+                        SectionScrolling.Size = UDim2.new(1, -2, 1, -2)
+                    else
+                        SectionOutline.AutomaticSize = Enum.AutomaticSize.None
+                        SectionOutline.Size = UDim2.new(1, 0, 0, contentY)
+                        SectionInline.Size = UDim2.new(1, -2, 0, math.max(contentY - 2, 0))
+                        SectionScrolling.Size = UDim2.new(1, -2, 0, math.max(contentY - 4, 0))
+                    end
+                end
+                Section.RefreshHeight = refreshSectionHeight
+                --
+                UIListLayout_3:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+                    task.defer(refreshSectionHeight)
+                end)
+                task.defer(refreshSectionHeight)
+                task.delay(0.05, function()
+                    if not SectionOutline.Parent then return end
+                    refreshSectionHeight()
+                    if Options.Fill == false then
+                        Tab.Sides[Options.Side].Sizes += SectionOutline.AbsoluteSize.Y + 19
+                    end
+                    if Options.Fill then
+                        refreshSectionHeight()
+                    end
+                end)
                 --
 local SectionMain = Library:CreateObject("Frame", {
                     Size = UDim2.new(1, -2, 1, -2),
