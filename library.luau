@@ -4348,6 +4348,7 @@ do -- Library
             BackgroundColor3 = Color3.fromRGB(40, 40, 40),
             Parent = ListOutline
         })
+        List.ListScrolling = ListScrolling
         --
         local UIListLayout_2 = Library:CreateObject("UIListLayout", {
             SortOrder = Enum.SortOrder.LayoutOrder,
@@ -5527,12 +5528,12 @@ do -- Library
                         SectionScrolling.ScrollingEnabled = need > (FixedHeight - 4)
                         return
                     end
-                    -- auto: height from list layout content
+                    -- auto: height = content + padding only (PaddingBottom already 3px)
                     local contentY = UIListLayout_3.AbsoluteContentSize.Y
                         + UIPadding_8.PaddingTop.Offset
                         + UIPadding_8.PaddingBottom.Offset
-                        + 4 -- outline borders
-                    if contentY < 40 then contentY = 40 end
+                        + 2 -- outline borders
+                    if contentY < 36 then contentY = 36 end
                     if MaxHeight and contentY > MaxHeight then
                         SectionOutline.AutomaticSize = Enum.AutomaticSize.None
                         SectionOutline.Size = UDim2.new(1, 0, 0, MaxHeight)
@@ -5540,11 +5541,15 @@ do -- Library
                         SectionInline.Size = UDim2.new(1, -2, 1, -2)
                         SectionScrolling.AutomaticSize = Enum.AutomaticSize.None
                         SectionScrolling.Size = UDim2.new(1, -2, 1, -2)
+                        SectionScrolling.ScrollingEnabled = true
                     else
                         SectionOutline.AutomaticSize = Enum.AutomaticSize.None
                         SectionOutline.Size = UDim2.new(1, 0, 0, contentY)
+                        SectionInline.AutomaticSize = Enum.AutomaticSize.None
                         SectionInline.Size = UDim2.new(1, -2, 0, math.max(contentY - 2, 0))
-                        SectionScrolling.Size = UDim2.new(1, -2, 0, math.max(contentY - 4, 0))
+                        SectionScrolling.AutomaticSize = Enum.AutomaticSize.None
+                        SectionScrolling.Size = UDim2.new(1, -2, 0, math.max(contentY - 2, 0))
+                        SectionScrolling.ScrollingEnabled = false -- no empty scroll area
                     end
                 end
                 Section.RefreshHeight = refreshSectionHeight
