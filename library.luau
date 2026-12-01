@@ -5269,6 +5269,20 @@ do -- Library
                 Parent = Right
             })
             --
+            local function syncRightCanvas()
+                local y = UIListLayout52.AbsoluteContentSize.Y
+                    + UIPadding_2.PaddingTop.Offset
+                    + UIPadding_2.PaddingBottom.Offset
+                    + 8
+                Right.CanvasSize = UDim2.new(0, 0, 0, math.max(y, 0))
+            end
+            UIListLayout52:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+                task.defer(syncRightCanvas)
+            end)
+            task.defer(syncRightCanvas)
+            task.delay(0.1, syncRightCanvas)
+            task.delay(0.35, syncRightCanvas)
+            --
             local SectionsHolder2 = Library:CreateObject("Frame", {
                 Name = "SectionsHolder",
                 BackgroundTransparency = 1,
@@ -5506,6 +5520,11 @@ do -- Library
                         SectionInline.Size = UDim2.new(1, -2, 1, -2)
                         SectionScrolling.AutomaticSize = Enum.AutomaticSize.None
                         SectionScrolling.Size = UDim2.new(1, -2, 1, -2)
+                        -- only capture scroll when content actually overflows (so column can scroll)
+                        local need = UIListLayout_3.AbsoluteContentSize.Y
+                            + UIPadding_8.PaddingTop.Offset
+                            + UIPadding_8.PaddingBottom.Offset
+                        SectionScrolling.ScrollingEnabled = need > (FixedHeight - 4)
                         return
                     end
                     -- auto: height from list layout content
