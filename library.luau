@@ -5205,7 +5205,7 @@ do -- Library
                 Parent = Outline_1
             })
             --
-            local Left = Library:CreateObject("Frame", {
+            local Left = Library:CreateObject("ScrollingFrame", {
                 BackgroundTransparency = 1,
                 Name = "Left",
                 BorderColor3 = Color3.fromRGB(0, 0, 0),
@@ -5214,6 +5214,12 @@ do -- Library
                 BorderSizePixel = 0,
                 BackgroundColor3 = Color3.fromRGB(255, 255, 255),
                 ClipsDescendants = true,
+                CanvasSize = UDim2.new(0, 0, 0, 0),
+                AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                ScrollBarThickness = 4,
+                ScrollBarImageColor3 = Color3.fromRGB(65, 65, 65),
+                ScrollingEnabled = true,
+                ScrollingDirection = Enum.ScrollingDirection.Y,
                 Parent = SectionsHolder
             })
             --
@@ -5231,7 +5237,7 @@ do -- Library
                 Parent = Left
             })
             --
-            local Right = Library:CreateObject("Frame", {
+            local Right = Library:CreateObject("ScrollingFrame", {
                 Name = "Right",
                 BackgroundTransparency = 1,
                 Position = UDim2.new(0.5, 1, 0, 0),
@@ -5240,6 +5246,12 @@ do -- Library
                 BorderSizePixel = 0,
                 BackgroundColor3 = Color3.fromRGB(255, 255, 255),
                 ClipsDescendants = true,
+                CanvasSize = UDim2.new(0, 0, 0, 0),
+                AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                ScrollBarThickness = 4,
+                ScrollBarImageColor3 = Color3.fromRGB(65, 65, 65),
+                ScrollingEnabled = true,
+                ScrollingDirection = Enum.ScrollingDirection.Y,
                 Parent = SectionsHolder
             })
             --
