@@ -395,10 +395,16 @@ do -- Library
     end
     --
     function Library:ViewPlayer(Player)
+        local function subject(character)
+            if not character then return nil end
+            return character:FindFirstChildOfClass("Humanoid")
+        end
         if not Library.UI.Viewing then
-            Camera.CameraSubject = Player.Character.Humanoid
+            local hum = subject(Player and Player.Character)
+            if hum then Camera.CameraSubject = hum end
         else
-            Camera.CameraSubject = Client.Character.Humanoid
+            local hum = subject(Client.Character)
+            if hum then Camera.CameraSubject = hum end
         end
         --
         Library.UI.Viewing = not Library.UI.Viewing
@@ -7358,17 +7364,23 @@ local SectionMain = Library:CreateObject("Frame", {
         end
         --
         function Library:Unload()
-            Camera.CameraSubject = Client.Character.Humanoid
+            pcall(function()
+                local char = Client.Character
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    Camera.CameraSubject = hum
+                end
+            end)
             --
             for Index, Value in Library.Connections do
-                Value:Disconnect()
+                pcall(function() Value:Disconnect() end)
             end
             --
             for _, Objects in Library.Objects do
-                Objects[1]:Destroy()
+                pcall(function() Objects[1]:Destroy() end)
             end
             --
-            MainUI:Destroy()
+            pcall(function() MainUI:Destroy() end)
         end
         --
         function Library:Disable()
